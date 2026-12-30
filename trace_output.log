@@ -1,0 +1,302 @@
+==================================================================================
+  LAB 10 - SECURE GROUP MULTICAST & ABAC POLICY SIMULATOR
+==================================================================================
+Kiến trúc: Key Server (giữ LKH tree trong RAM) + các Client Node qua TCP socket
+  * Key Server        127.0.0.1:57927
+  * Client Node 1..8  (8 client của cây LKH, tiến trình riêng, join ở thời điểm khác nhau)
+  * Client Node 9     (join muộn - kiểm chứng Forward Secrecy)
+Mã hóa multicast: AES-256-GCM với khóa nhóm gốc K_root | Rekey: LKH binary tree
+==================================================================================
+  1. KHỞI ĐỘNG KEY SERVER (LKH TREE)
+==================================================================================
+[KEY_SERVER] LKH Binary Tree Initialized (capacity=8, Height h=3)
+[KEY_SERVER] Root Group Key K_0 fp=662e5cb459ed4824 | listening 127.0.0.1:57927
+KEY_SERVER_READY 57927
+==================================================================================
+  2. TÁM THÀNH VIÊN JOIN NHÓM (CÂY LKH ĐẦY 8/8 LÁ) (REKEY O(log N) MỖI LẦN)
+==================================================================================
+[KEY_SERVER] JOIN Client_1 | role=Publisher mfa=False | leaf=000 | h=log2(8)=3
+[KEY_SERVER]   Sinh khóa mới cho 1 node trên đường lá->root, mỗi block mã hóa bằng KEK cũ  (O(log N), ≤ h=3)
+[KEY_SERVER]   Rekey multicast blocks = 1 | khóa nhóm phẳng sẽ cần 0 unicast (O(N))
+[KEY_SERVER]   Khóa nhóm mới K_root fp=471a61a231e16e54 | mỗi thành viên giữ 4 khóa
+[KEY_SERVER]   -> REKEY broadcast tới 0 thành viên còn lại
+[Client_1] JOINED | role=Publisher | leaf=000 | h=3 | keys held=4 (leaf + 3 KEKs/root)
+[Client_1]   Server rekeyed 1 blocks (≤ h), root fp=471a61a231e16e54
+[Client_1] READY (nhập lệnh: PUBLISH|topic|payload|HH:MM, LEAVE, TRY_OLD|seq, KEYS, QUIT)
+[KEY_SERVER] JOIN Client_2 | role=Subscriber mfa=False | leaf=001 | h=log2(8)=3
+[KEY_SERVER]   Sinh khóa mới cho 3 node trên đường lá->root, mỗi block mã hóa bằng KEK cũ  (O(log N), ≤ h=3)
+[KEY_SERVER]   Rekey multicast blocks = 3 | khóa nhóm phẳng sẽ cần 1 unicast (O(N))
+[KEY_SERVER]   Khóa nhóm mới K_root fp=a200a34e861a0c73 | mỗi thành viên giữ 4 khóa
+[KEY_SERVER]   -> REKEY broadcast tới 1 thành viên còn lại
+[Client_2] JOINED | role=Subscriber | leaf=001 | h=3 | keys held=4 (leaf + 3 KEKs/root)
+[Client_2]   Server rekeyed 3 blocks (≤ h), root fp=a200a34e861a0c73
+[Client_1] REKEY APPLIED (JOIN Client_2) | updated 3 keys | root fp=a200a34e861a0c73
+Client_1_REKEY_DONE
+[Client_2] READY (nhập lệnh: PUBLISH|topic|payload|HH:MM, LEAVE, TRY_OLD|seq, KEYS, QUIT)
+[KEY_SERVER] JOIN Client_3 | role=Subscriber mfa=False | leaf=010 | h=log2(8)=3
+[KEY_SERVER]   Sinh khóa mới cho 2 node trên đường lá->root, mỗi block mã hóa bằng KEK cũ  (O(log N), ≤ h=3)
+[KEY_SERVER]   Rekey multicast blocks = 2 | khóa nhóm phẳng sẽ cần 2 unicast (O(N))
+[KEY_SERVER]   Khóa nhóm mới K_root fp=3e1e3ecee2b42915 | mỗi thành viên giữ 4 khóa
+[KEY_SERVER]   -> REKEY broadcast tới 2 thành viên còn lại
+[Client_3] JOINED | role=Subscriber | leaf=010 | h=3 | keys held=4 (leaf + 3 KEKs/root)
+[Client_3]   Server rekeyed 2 blocks (≤ h), root fp=3e1e3ecee2b42915
+[Client_1] REKEY APPLIED (JOIN Client_3) | updated 2 keys | root fp=3e1e3ecee2b42915
+Client_1_REKEY_DONE
+[Client_2] REKEY APPLIED (JOIN Client_3) | updated 2 keys | root fp=3e1e3ecee2b42915
+Client_2_REKEY_DONE
+[Client_3] READY (nhập lệnh: PUBLISH|topic|payload|HH:MM, LEAVE, TRY_OLD|seq, KEYS, QUIT)
+[KEY_SERVER] JOIN Client_4 | role=Guest mfa=False | leaf=011 | h=log2(8)=3
+[KEY_SERVER]   Sinh khóa mới cho 3 node trên đường lá->root, mỗi block mã hóa bằng KEK cũ  (O(log N), ≤ h=3)
+[KEY_SERVER]   Rekey multicast blocks = 3 | khóa nhóm phẳng sẽ cần 3 unicast (O(N))
+[KEY_SERVER]   Khóa nhóm mới K_root fp=09aad09dc62c3839 | mỗi thành viên giữ 4 khóa
+[KEY_SERVER]   -> REKEY broadcast tới 3 thành viên còn lại
+[Client_4] JOINED | role=Guest | leaf=011 | h=3 | keys held=4 (leaf + 3 KEKs/root)
+[Client_4]   Server rekeyed 3 blocks (≤ h), root fp=09aad09dc62c3839
+[Client_4] READY (nhập lệnh: PUBLISH|topic|payload|HH:MM, LEAVE, TRY_OLD|seq, KEYS, QUIT)
+[Client_3] REKEY APPLIED (JOIN Client_4) | updated 3 keys | root fp=09aad09dc62c3839
+Client_3_REKEY_DONE
+[Client_2] REKEY APPLIED (JOIN Client_4) | updated 2 keys | root fp=09aad09dc62c3839 | bỏ qua 1 block ngoài nhánh của mình
+Client_2_REKEY_DONE
+[Client_1] REKEY APPLIED (JOIN Client_4) | updated 2 keys | root fp=09aad09dc62c3839 | bỏ qua 1 block ngoài nhánh của mình
+Client_1_REKEY_DONE
+[KEY_SERVER] JOIN Client_5 | role=Subscriber mfa=False | leaf=100 | h=log2(8)=3
+[KEY_SERVER]   Sinh khóa mới cho 1 node trên đường lá->root, mỗi block mã hóa bằng KEK cũ  (O(log N), ≤ h=3)
+[KEY_SERVER]   Rekey multicast blocks = 1 | khóa nhóm phẳng sẽ cần 4 unicast (O(N))
+[KEY_SERVER]   Khóa nhóm mới K_root fp=d4ae229c75869a5d | mỗi thành viên giữ 4 khóa
+[KEY_SERVER]   -> REKEY broadcast tới 4 thành viên còn lại
+[Client_2] REKEY APPLIED (JOIN Client_5) | updated 1 keys | root fp=d4ae229c75869a5d
+Client_2_REKEY_DONE
+[Client_1] REKEY APPLIED (JOIN Client_5) | updated 1 keys | root fp=d4ae229c75869a5d
+Client_1_REKEY_DONE
+[Client_4] REKEY APPLIED (JOIN Client_5) | updated 1 keys | root fp=d4ae229c75869a5d
+Client_4_REKEY_DONE
+[Client_3] REKEY APPLIED (JOIN Client_5) | updated 1 keys | root fp=d4ae229c75869a5d
+Client_3_REKEY_DONE
+[Client_5] JOINED | role=Subscriber | leaf=100 | h=3 | keys held=4 (leaf + 3 KEKs/root)
+[Client_5]   Server rekeyed 1 blocks (≤ h), root fp=d4ae229c75869a5d
+[Client_5] READY (nhập lệnh: PUBLISH|topic|payload|HH:MM, LEAVE, TRY_OLD|seq, KEYS, QUIT)
+[KEY_SERVER] JOIN Client_6 | role=Subscriber mfa=False | leaf=101 | h=log2(8)=3
+[KEY_SERVER]   Sinh khóa mới cho 3 node trên đường lá->root, mỗi block mã hóa bằng KEK cũ  (O(log N), ≤ h=3)
+[KEY_SERVER]   Rekey multicast blocks = 3 | khóa nhóm phẳng sẽ cần 5 unicast (O(N))
+[KEY_SERVER]   Khóa nhóm mới K_root fp=c5f058ead33c2e1a | mỗi thành viên giữ 4 khóa
+[Client_6] JOINED | role=Subscriber | leaf=101 | h=3 | keys held=4 (leaf + 3 KEKs/root)
+[Client_6]   Server rekeyed 3 blocks (≤ h), root fp=c5f058ead33c2e1a
+[KEY_SERVER]   -> REKEY broadcast tới 5 thành viên còn lại
+[Client_6] READY (nhập lệnh: PUBLISH|topic|payload|HH:MM, LEAVE, TRY_OLD|seq, KEYS, QUIT)
+[Client_3] REKEY APPLIED (JOIN Client_6) | updated 1 keys | root fp=c5f058ead33c2e1a | bỏ qua 2 block ngoài nhánh của mình
+Client_3_REKEY_DONE
+[Client_1] REKEY APPLIED (JOIN Client_6) | updated 1 keys | root fp=c5f058ead33c2e1a | bỏ qua 2 block ngoài nhánh của mình
+Client_1_REKEY_DONE
+[Client_2] REKEY APPLIED (JOIN Client_6) | updated 1 keys | root fp=c5f058ead33c2e1a | bỏ qua 2 block ngoài nhánh của mình
+Client_2_REKEY_DONE
+[Client_5] REKEY APPLIED (JOIN Client_6) | updated 3 keys | root fp=c5f058ead33c2e1a
+Client_5_REKEY_DONE
+[Client_4] REKEY APPLIED (JOIN Client_6) | updated 1 keys | root fp=c5f058ead33c2e1a | bỏ qua 2 block ngoài nhánh của mình
+Client_4_REKEY_DONE
+[KEY_SERVER] JOIN Client_7 | role=Subscriber mfa=False | leaf=110 | h=log2(8)=3
+[KEY_SERVER]   Sinh khóa mới cho 2 node trên đường lá->root, mỗi block mã hóa bằng KEK cũ  (O(log N), ≤ h=3)
+[KEY_SERVER]   Rekey multicast blocks = 2 | khóa nhóm phẳng sẽ cần 6 unicast (O(N))
+[KEY_SERVER]   Khóa nhóm mới K_root fp=59440491e7055dec | mỗi thành viên giữ 4 khóa
+[KEY_SERVER]   -> REKEY broadcast tới 6 thành viên còn lại
+[Client_7] JOINED | role=Subscriber | leaf=110 | h=3 | keys held=4 (leaf + 3 KEKs/root)
+[Client_7]   Server rekeyed 2 blocks (≤ h), root fp=59440491e7055dec
+[Client_7] READY (nhập lệnh: PUBLISH|topic|payload|HH:MM, LEAVE, TRY_OLD|seq, KEYS, QUIT)
+[Client_3] REKEY APPLIED (JOIN Client_7) | updated 1 keys | root fp=59440491e7055dec | bỏ qua 1 block ngoài nhánh của mình
+Client_3_REKEY_DONE
+[Client_2] REKEY APPLIED (JOIN Client_7) | updated 1 keys | root fp=59440491e7055dec | bỏ qua 1 block ngoài nhánh của mình
+Client_2_REKEY_DONE
+[Client_6] REKEY APPLIED (JOIN Client_7) | updated 2 keys | root fp=59440491e7055dec
+Client_6_REKEY_DONE
+[Client_1] REKEY APPLIED (JOIN Client_7) | updated 1 keys | root fp=59440491e7055dec | bỏ qua 1 block ngoài nhánh của mình
+Client_1_REKEY_DONE
+[Client_5] REKEY APPLIED (JOIN Client_7) | updated 2 keys | root fp=59440491e7055dec
+Client_5_REKEY_DONE
+[Client_4] REKEY APPLIED (JOIN Client_7) | updated 1 keys | root fp=59440491e7055dec | bỏ qua 1 block ngoài nhánh của mình
+Client_4_REKEY_DONE
+[KEY_SERVER] JOIN Client_8 | role=Subscriber mfa=False | leaf=111 | h=log2(8)=3
+[KEY_SERVER]   Sinh khóa mới cho 3 node trên đường lá->root, mỗi block mã hóa bằng KEK cũ  (O(log N), ≤ h=3)
+[KEY_SERVER]   Rekey multicast blocks = 3 | khóa nhóm phẳng sẽ cần 7 unicast (O(N))
+[KEY_SERVER]   Khóa nhóm mới K_root fp=7ef36b3bd5ef64f3 | mỗi thành viên giữ 4 khóa
+[KEY_SERVER]   -> REKEY broadcast tới 7 thành viên còn lại
+[Client_8] JOINED | role=Subscriber | leaf=111 | h=3 | keys held=4 (leaf + 3 KEKs/root)
+[Client_8]   Server rekeyed 3 blocks (≤ h), root fp=7ef36b3bd5ef64f3
+[Client_8] READY (nhập lệnh: PUBLISH|topic|payload|HH:MM, LEAVE, TRY_OLD|seq, KEYS, QUIT)
+[Client_7] REKEY APPLIED (JOIN Client_8) | updated 3 keys | root fp=7ef36b3bd5ef64f3
+Client_7_REKEY_DONE
+[DEMO] ---- TRẠNG THÁI CÂY KHÓA SAU KHI JOIN ----
+[DEMO] members=8 | h=3 | keys/member=4 | root fp=7ef36b3bd5ef64f3
+[DEMO]   Client_1   leaf=000 role=Publisher
+[DEMO]   Client_2   leaf=001 role=Subscriber
+[DEMO]   Client_3   leaf=010 role=Subscriber
+[DEMO]   Client_4   leaf=011 role=Guest
+[DEMO]   Client_5   leaf=100 role=Subscriber
+[DEMO]   Client_6   leaf=101 role=Subscriber
+[DEMO]   Client_7   leaf=110 role=Subscriber
+[DEMO]   Client_8   leaf=111 role=Subscriber
+==================================================================================
+  3. ABAC ALLOW: PUBLISHER PHÁT TIN TRONG GIỜ HÀNH CHÍNH (10:30)
+==================================================================================
+[Client_3] REKEY APPLIED (JOIN Client_8) | updated 1 keys | root fp=7ef36b3bd5ef64f3 | bỏ qua 2 block ngoài nhánh của mình
+Client_3_REKEY_DONE
+[Client_1] REKEY APPLIED (JOIN Client_8) | updated 1 keys | root fp=7ef36b3bd5ef64f3 | bỏ qua 2 block ngoài nhánh của mình
+Client_1_REKEY_DONE
+[Client_2] REKEY APPLIED (JOIN Client_8) | updated 1 keys | root fp=7ef36b3bd5ef64f3 | bỏ qua 2 block ngoài nhánh của mình
+Client_2_REKEY_DONE
+[ABAC_ENGINE] Policy Evaluation for subject=Client_1 action=PUBLISH at env.time=10:30
+[ABAC_ENGINE]   ✗ subject.role == 'Guest'   (actual='Publisher')
+[Client_6] REKEY APPLIED (JOIN Client_8) | updated 2 keys | root fp=7ef36b3bd5ef64f3 | bỏ qua 1 block ngoài nhánh của mình
+Client_6_REKEY_DONE
+[ABAC_ENGINE]   ✓ subject.role == 'Publisher'   (actual='Publisher')
+[ABAC_ENGINE]   ✓ env.time >= '08:00'   (actual='10:30')
+[ABAC_ENGINE]   ✓ env.time <= '18:00'   (actual='10:30')
+[ABAC_ENGINE]   ✗ subject.role == 'Auditor'   (actual='Publisher')
+[ABAC_ENGINE]   ✓ env.time >= '08:00'   (actual='10:30')
+[ABAC_ENGINE]   ✓ env.time <= '18:00'   (actual='10:30')
+[ABAC_ENGINE]   ✗ subject.mfa == True   (actual=False)
+[ABAC_ENGINE] => ALLOW | rule=PUB-01 | Publisher trong khung giờ 08:00-18:00
+[KEY_SERVER] Multicast Dispatch seq=1 | AES-256-GCM under Root Key K_0 fp=7ef36b3bd5ef64f3
+[KEY_SERVER]   plaintext='Q3 revenue +12%' | ct=76c23ff3528e42328b032236… tag=3d6c7ef93b85f93b… (1 lần mã hóa cho 8 thành viên)
+[KEY_SERVER]   -> multicast tới 8 thành viên
+[Client_2] MULTICAST seq=1 DECRYPT OK | topic=Market | 'Q3 revenue +12%'
+[Client_3] MULTICAST seq=1 DECRYPT OK | topic=Market | 'Q3 revenue +12%'
+[Client_6] MULTICAST seq=1 DECRYPT OK | topic=Market | 'Q3 revenue +12%'
+[Client_7] MULTICAST seq=1 DECRYPT OK | topic=Market | 'Q3 revenue +12%'
+[Client_8] MULTICAST seq=1 DECRYPT OK | topic=Market | 'Q3 revenue +12%'
+[Client_5] REKEY APPLIED (JOIN Client_8) | updated 2 keys | root fp=7ef36b3bd5ef64f3 | bỏ qua 1 block ngoài nhánh của mình
+Client_5_REKEY_DONE
+[Client_5] MULTICAST seq=1 DECRYPT OK | topic=Market | 'Q3 revenue +12%'
+[Client_4] REKEY APPLIED (JOIN Client_8) | updated 1 keys | root fp=7ef36b3bd5ef64f3 | bỏ qua 2 block ngoài nhánh của mình
+[Client_1] MULTICAST seq=1 DECRYPT OK | topic=Market | 'Q3 revenue +12%'
+Client_4_REKEY_DONE
+[Client_1] PUBLISH ACK seq=1 | decision=ALLOW | rule=PUB-01 | delivered=8
+[Client_4] MULTICAST seq=1 DECRYPT OK | topic=Market | 'Q3 revenue +12%'
+==================================================================================
+  4. ABAC DENY: PUBLISHER PHÁT TIN NGOÀI GIỜ (20:30)
+==================================================================================
+[ABAC_ENGINE] Policy Evaluation for subject=Client_1 action=PUBLISH at env.time=20:30
+[ABAC_ENGINE]   ✗ subject.role == 'Guest'   (actual='Publisher')
+[ABAC_ENGINE]   ✓ subject.role == 'Publisher'   (actual='Publisher')
+[ABAC_ENGINE]   ✓ env.time >= '08:00'   (actual='20:30')
+[ABAC_ENGINE]   ✗ env.time <= '18:00'   (actual='20:30')
+[ABAC_ENGINE]   ✗ subject.role == 'Auditor'   (actual='Publisher')
+[ABAC_ENGINE]   ✓ env.time >= '08:00'   (actual='20:30')
+[ABAC_ENGINE]   ✗ env.time <= '18:00'   (actual='20:30')
+[ABAC_ENGINE]   ✗ subject.mfa == True   (actual=False)
+[ABAC_ENGINE] => DENY | rule=None | default deny (no ALLOW rule matched - fail-safe default)
+[KEY_SERVER] PUBLISH bị từ chối cho Client_1 (rule=None) -> không phát multicast
+[Client_1] PUBLISH ACK | decision=DENY | rule=None | reason=default deny (no ALLOW rule matched - fail-safe default)
+==================================================================================
+  5. ABAC DENY: GUEST THỬ PHÁT TIN (DENY-OVERRIDES THEO ROLE)
+==================================================================================
+[ABAC_ENGINE] Policy Evaluation for subject=Client_4 action=PUBLISH at env.time=10:30
+[ABAC_ENGINE]   ✓ subject.role == 'Guest'   (actual='Guest')
+[ABAC_ENGINE] => DENY | rule=DENY-GUEST-PUBLISH | Guest không bao giờ được phát tin (deny-overrides)
+[KEY_SERVER] PUBLISH bị từ chối cho Client_4 (rule=DENY-GUEST-PUBLISH) -> không phát multicast
+[Client_4] PUBLISH ACK | decision=DENY | rule=DENY-GUEST-PUBLISH | reason=Guest không bao giờ được phát tin (deny-overrides)
+==================================================================================
+  6. BACKWARD SECRECY: CLIENT_6 RỜI NHÓM
+==================================================================================
+[KEY_SERVER] LEAVE Client_6 | leaf=101 | executing Backward Secrecy rekey
+[KEY_SERVER]   Generated 5 rekey blocks (≤ 2h-1 = 5 với cây đầy; upper bound d*h = 6) | flat group key would need 7 unicasts (O(N))
+[KEY_SERVER]   Thành viên Client_6 bị thu hồi khóa lá; K_root mới fp=f5c84e03bb8acb8f
+[Client_6] LEAVE ACK | 5 rekey blocks (≤ d*h=6) | flat key would need 7 unicasts
+[Client_6]   (giữ lại khóa cũ trong bộ nhớ để thử giải mã - mô phỏng kẻ nghe lén)
+[KEY_SERVER]   -> REKEY broadcast tới 7 thành viên còn lại
+[Client_5] REKEY APPLIED (LEAVE Client_6) | updated 3 keys | root fp=f5c84e03bb8acb8f | bỏ qua 2 block ngoài nhánh của mình
+Client_5_REKEY_DONE
+[Client_4] REKEY APPLIED (LEAVE Client_6) | updated 1 keys | root fp=f5c84e03bb8acb8f | bỏ qua 4 block ngoài nhánh của mình
+Client_4_REKEY_DONE
+[Client_1] REKEY APPLIED (LEAVE Client_6) | updated 1 keys | root fp=f5c84e03bb8acb8f | bỏ qua 4 block ngoài nhánh của mình
+Client_1_REKEY_DONE
+[Client_2] REKEY APPLIED (LEAVE Client_6) | updated 1 keys | root fp=f5c84e03bb8acb8f | bỏ qua 4 block ngoài nhánh của mình
+Client_2_REKEY_DONE
+[Client_7] REKEY APPLIED (LEAVE Client_6) | updated 2 keys | root fp=f5c84e03bb8acb8f | bỏ qua 3 block ngoài nhánh của mình
+Client_7_REKEY_DONE
+[Client_8] REKEY APPLIED (LEAVE Client_6) | updated 2 keys | root fp=f5c84e03bb8acb8f | bỏ qua 3 block ngoài nhánh của mình
+Client_8_REKEY_DONE
+[Client_3] REKEY APPLIED (LEAVE Client_6) | updated 1 keys | root fp=f5c84e03bb8acb8f | bỏ qua 4 block ngoài nhánh của mình
+Client_3_REKEY_DONE
+[ABAC_ENGINE] Policy Evaluation for subject=Client_1 action=PUBLISH at env.time=11:05
+[ABAC_ENGINE]   ✗ subject.role == 'Guest'   (actual='Publisher')
+[ABAC_ENGINE]   ✓ subject.role == 'Publisher'   (actual='Publisher')
+[ABAC_ENGINE]   ✓ env.time >= '08:00'   (actual='11:05')
+[ABAC_ENGINE]   ✓ env.time <= '18:00'   (actual='11:05')
+[ABAC_ENGINE]   ✗ subject.role == 'Auditor'   (actual='Publisher')
+[ABAC_ENGINE]   ✓ env.time >= '08:00'   (actual='11:05')
+[ABAC_ENGINE]   ✓ env.time <= '18:00'   (actual='11:05')
+[ABAC_ENGINE]   ✗ subject.mfa == True   (actual=False)
+[ABAC_ENGINE] => ALLOW | rule=PUB-01 | Publisher trong khung giờ 08:00-18:00
+[KEY_SERVER] Multicast Dispatch seq=2 | AES-256-GCM under Root Key K_0 fp=f5c84e03bb8acb8f
+[KEY_SERVER]   plaintext='post-leave secret' | ct=9ef76939dd7a153741b7c813… tag=05c4c99a6ba10838… (1 lần mã hóa cho 7 thành viên)
+[KEY_SERVER]   -> multicast tới 7 thành viên
+[Client_2] MULTICAST seq=2 DECRYPT OK | topic=Market | 'post-leave secret'
+[Client_1] MULTICAST seq=2 DECRYPT OK | topic=Market | 'post-leave secret'
+[Client_1] PUBLISH ACK seq=2 | decision=ALLOW | rule=PUB-01 | delivered=7
+[Client_5] MULTICAST seq=2 DECRYPT OK | topic=Market | 'post-leave secret'
+[Client_4] MULTICAST seq=2 DECRYPT OK | topic=Market | 'post-leave secret'
+[Client_3] MULTICAST seq=2 DECRYPT OK | topic=Market | 'post-leave secret'
+[Client_7] MULTICAST seq=2 DECRYPT OK | topic=Market | 'post-leave secret'
+[DEMO] Client_6 (đã rời nhóm) thử giải mã bản tin vừa phát...
+[Client_8] MULTICAST seq=2 DECRYPT OK | topic=Market | 'post-leave secret'
+[Client_6] TRY_OLD seq=2 | held root fp=7ef36b3bd5ef64f3 != packet fp=f5c84e03bb8acb8f -> thử giải mã...
+[Client_6] TRY_OLD seq=2 -> DECRYPT FAILED (AES-256-GCM tag mismatch) | bản tin sau khi rời nhóm: khóa hiện tại không mở được
+==================================================================================
+  7. FORWARD SECRECY: CLIENT_9 JOIN MUỘN, KHÔNG ĐỌC ĐƯỢC TIN CŨ
+==================================================================================
+[KEY_SERVER] JOIN Client_9 | role=Subscriber mfa=False | leaf=101 | h=log2(8)=3
+[KEY_SERVER]   Sinh khóa mới cho 3 node trên đường lá->root, mỗi block mã hóa bằng KEK cũ  (O(log N), ≤ h=3)
+[KEY_SERVER]   Rekey multicast blocks = 3 | khóa nhóm phẳng sẽ cần 7 unicast (O(N))
+[KEY_SERVER]   Khóa nhóm mới K_root fp=36287e5d4ce00340 | mỗi thành viên giữ 4 khóa
+[KEY_SERVER]   -> REKEY broadcast tới 7 thành viên còn lại
+[Client_9] JOINED | role=Subscriber | leaf=101 | h=3 | keys held=4 (leaf + 3 KEKs/root)
+[Client_9]   Server rekeyed 3 blocks (≤ h), root fp=36287e5d4ce00340
+[Client_9] READY (nhập lệnh: PUBLISH|topic|payload|HH:MM, LEAVE, TRY_OLD|seq, KEYS, QUIT)
+[Client_5] REKEY APPLIED (JOIN Client_9) | updated 3 keys | root fp=36287e5d4ce00340
+Client_5_REKEY_DONE
+[Client_1] REKEY APPLIED (JOIN Client_9) | updated 1 keys | root fp=36287e5d4ce00340 | bỏ qua 2 block ngoài nhánh của mình
+Client_1_REKEY_DONE
+[Client_3] REKEY APPLIED (JOIN Client_9) | updated 1 keys | root fp=36287e5d4ce00340 | bỏ qua 2 block ngoài nhánh của mình
+Client_3_REKEY_DONE
+[Client_4] REKEY APPLIED (JOIN Client_9) | updated 1 keys | root fp=36287e5d4ce00340 | bỏ qua 2 block ngoài nhánh của mình
+Client_4_REKEY_DONE
+[Client_7] REKEY APPLIED (JOIN Client_9) | updated 2 keys | root fp=36287e5d4ce00340 | bỏ qua 1 block ngoài nhánh của mình
+Client_7_REKEY_DONE
+[Client_8] REKEY APPLIED (JOIN Client_9) | updated 2 keys | root fp=36287e5d4ce00340 | bỏ qua 1 block ngoài nhánh của mình
+Client_8_REKEY_DONE
+[Client_2] REKEY APPLIED (JOIN Client_9) | updated 1 keys | root fp=36287e5d4ce00340 | bỏ qua 2 block ngoài nhánh của mình
+Client_2_REKEY_DONE
+[Client_9] TRY_OLD seq=1 | held root fp=36287e5d4ce00340 != packet fp=7ef36b3bd5ef64f3 -> thử giải mã...
+[Client_9] TRY_OLD seq=1 -> DECRYPT FAILED (AES-256-GCM tag mismatch) | bản tin cũ trước khi join: khóa hiện tại không mở được
+==================================================================================
+  8. ĐỘ PHỨC TẠP REKEY O(log N)
+==================================================================================
+  CHỨNG MINH ĐỘ PHỨC TẠP REKEY O(log N)  (cây nhị phân d=2)
+  ------------------------------------------------------------------------
+       N | h=log2 N | join ≤ h | leave ≤ 2h-1 |  flat key (N-1)
+  ------------------------------------------------------------------------
+       8 |        3 |        3 |            5 |               7
+      16 |        4 |        4 |            7 |              15
+      64 |        6 |        6 |           11 |              63
+     256 |        8 |        8 |           15 |             255
+    1024 |       10 |       10 |           19 |            1023
+  ------------------------------------------------------------------------
+  Kết luận: chi phí rekey của LKH là O(log N), khóa nhóm phẳng là O(N).
+  Với N=1024: 19 block thay vì 1023 unicast -> giảm ~98% băng thông rekey.
+[DEMO] Kiểm chứng cuối: 8 thành viên | join_blocks_last=3 | leave_blocks_last=5 | upper bound d*h=6
+==================================================================================
+  KẾT LUẬN THỰC NGHIỆM
+==================================================================================
+  [1] LKH Binary Key Tree (Join/Leave rekey)   : PASS - O(log N) blocks.
+  [2] Multicast Encryption (AES-256-GCM)       : PASS - chỉ member hiện tại giải mã.
+  [3] ABAC Policy Engine (Role + Time window)  : PASS - ALLOW/DENY đúng luật.
+  [4] Forward/Backward Secrecy                 : PASS - join muộn/rời nhóm bị chặn.
+Trace đầy đủ đã lưu tại: D:\HocPhan_2026-2027\CacHeThongPhanTan\giuaKy\lab10_group_multicast_lkh\trace_output.log
+[Client_1] Disconnected.
+[Client_2] Disconnected.
+[Client_3] Disconnected.
+[Client_4] Disconnected.
+[Client_5] Disconnected.
+[Client_6] Disconnected.
+[Client_7] Disconnected.
+[Client_8] Disconnected.
+[Client_9] Disconnected.
