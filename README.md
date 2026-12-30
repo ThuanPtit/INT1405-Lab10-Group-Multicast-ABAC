@@ -15,11 +15,12 @@
 
 ## 3. Bài giảng
 
-Lecture 10 – Secure Group Multicast & ABAC Policy Simulator.
+Lecture 10 – Security Mechanisms, Management, and Practice.
 
-## 4. Chương sách
+## 4. Chương sách và phần/slide liên quan
 
-PDF đề bài giữa kỳ không ghi số chương sách cụ thể cho từng lab (chỉ ghi Lecture 10). Tài liệu tham khảo: Tanenbaum & van Steen – _Distributed Systems_, phần về Security (group communication, key management / LKH, access control).
+- **Sách:** Tanenbaum & van Steen – **Chương 9** (Security) & mở rộng **Chương 12**.
+- **Phần / Slide liên quan:** Module 2 (Slide 09+: Secure Group Communication & LKH), Module 3 (Access Control) và Module 5 (Slide 40: Lab Rubric).
 
 ## 5. Chủ đề kiến thức
 
