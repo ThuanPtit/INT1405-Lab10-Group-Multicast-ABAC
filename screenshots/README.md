@@ -1,18 +1,7 @@
-# Ảnh minh chứng — LAB 10 — Secure Group Multicast & ABAC Policy Simulator
+# Ảnh chụp màn hình
 
-Thư mục này đang **trống** (chưa có ảnh thực tế). Chụp trên máy của bạn rồi lưu đúng tên dưới đây.
+Ảnh do sinh viên chụp từ lần chạy thật trên máy (Windows 11, terminal trong VS Code / PowerShell).
 
-| Tệp | Cách chụp | Phải thấy gì |
-|---|---|---|
-| `lkh-tree.png` | Trong `lab10_group_multicast_lkh` chạy `python run_demo.py`; chụp phần join 8 client | Thấy các dòng `JOIN Client_x`, `REKEY APPLIED (JOIN ...)` và `members=8 | h=3 | keys/member=4` |
-| `abac-deny.png` | Chụp phần ABAC | `=> ALLOW` (10:30), `=> DENY` (20:30), `=> DENY | rule=DENY-GUEST-PUBLISH` |
-| `secrecy.png` | Chụp phần rời nhóm / join muộn | `[Client_6] TRY_OLD seq=2 -> DECRYPT FAILED` và `[Client_9] TRY_OLD seq=1 -> DECRYPT FAILED` |
-| `tests.png` | Chạy `python test_lab10.py`; chụp cửa sổ terminal | Dòng `Ran 17 tests ... OK` |
+`chaydemolab10.png` — VS Code terminal `python run_demo.py`: Client_6 rời nhóm không đọc được tin mới (DECRYPT FAILED), bước 7 Client_9 join muộn không đọc được tin cũ (Forward Secrecy), bước 8 độ phức tạp rekey.
 
-## Cách chụp nhanh trên Windows
-
-1. `Win + Shift + S` → chọn vùng → lưu vào thư mục này với tên đúng bảng trên.
-2. Hoặc `Win + PrtSc` (chụp toàn màn hình, ảnh vào `Pictures\Screenshots`), rồi copy sang đây và đổi tên.
-3. Sau khi có ảnh: mở `../README.md`, mục 11, thay ghi chú bằng `![mô tả](screenshots/<tên>.png)` v.v.
-
-Không dùng ảnh từ Internet hoặc ảnh dựng lại từ kết quả không chạy.
+Mô tả chi tiết lệnh, kết quả và file sinh ra: xem mục 11 trong `README.md` ở thư mục lab.

@@ -134,3 +134,24 @@ QUIT
 | `TimeoutError: Không thấy 'JOINED'...` | Chạy lại; port bận hoặc tiến trình cũ chưa thoát        |
 | Console lỗi font tiếng Việt            | `chcp 65001`                                            |
 | Chạy tay: server chưa sẵn sàng         | Đợi dòng `KEY_SERVER ... listening` rồi mới chạy client |
+
+## 11. Kết quả thực thi và ảnh chụp màn hình
+
+Chương trình đã chạy thật trên máy (Python 3.11, Windows 11), ảnh chụp nằm trong `screenshots/`:
+
+| Ảnh | Chạy lệnh gì | Kết quả thấy trong ảnh | File sinh ra |
+| --- | --- | --- | --- |
+| `screenshots/chaydemolab10.png` | `python run_demo.py` (terminal trong VS Code) | Cuối bước 6: `[Client_6] TRY_OLD seq=2 -> DECRYPT FAILED (AES-256-GCM tag mismatch)`; **7. FORWARD SECRECY: CLIENT_9 JOIN MUỘN, KHÔNG ĐỌC ĐƯỢC TIN CŨ** — `[KEY_SERVER] JOIN Client_9 | role=Subscriber ... | leaf=111 | h=log2(8)=3`, `Rekey multicast blocks = 3`, các dòng `[Client_x] REKEY APPLIED ...`, `[Client_8] JOINED ...`, `[Client_7] JOINED ...`, `[Client_9] TRY_OLD seq=1 -> DECRYPT FAILED (AES-256-GCM tag mismatch)`; bắt đầu **8. ĐỘ PHỨC TẠP REKEY O(log N)** | `trace_output.log` (tự ghi ở cuối `run_demo.py`) |
+
+- `run_demo.py` spawn 1 Key Server + 9 client process qua TCP, tự chọn port rảnh, tự lưu `trace_output.log`.
+
+## 12. Dữ liệu mẫu, file sinh ra và kết quả kiểm tra
+
+Đã chạy lại khi hoàn thiện: `python test_lab10.py` → **Ran 17 tests — OK**.
+
+| File | Dữ liệu mẫu | Sinh ra khi chạy | Có trên GitHub |
+| --- | --- | --- | --- |
+| `run_demo.py` | 8 client mẫu ban đầu + `Client_9` join muộn, với role cố định: `Client_1` Publisher, `Client_2`–`Client_3` Subscriber, `Client_4` Guest (bị ABAC chặn khi Subscribe), `Client_5`–`Client_8` Subscriber; khóa LKH sinh từ seed cố định trong demo; bản tin mẫu `seq=1,2` | Key Server + 9 client chạy như tiến trình riêng qua TCP, tự chọn port rảnh; tự ghi `trace_output.log` | Có |
+| `test_lab10.py` | 17 test cho `lkh_tree.py`, `abac.py`, `aes_core.py`, `key_server.py` | In console | Có |
+| `lkh_tree.py`, `abac.py`, `key_server.py`, `client_node.py`, `wire.py`, `aes_core.py` | — | — | Có |
+| `trace_output.log`, `DESIGN_REPORT.md` | — | `trace_output.log`: log lần chạy demo thật | Có |
